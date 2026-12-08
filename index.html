@@ -73,14 +73,14 @@ button.del{background:transparent;color:var(--bad);border:1px solid var(--bad);p
 <button id="gen">Preview report</button>
 <button class="sec" id="cp">Copy text summary</button>
 <button id="pdf">📄 Generate PDF report</button>
-<button class="del" id="clr">Clear all data</button>
+<button class="del" id="clr">New survey (clear all)</button>
 </div>
 <div id="msg" class="sub" style="margin-top:8px"></div>
 </div>
 
 <div id="rep"></div>
 <div id="toast" role="status"></div>
-<div id="bar"><button class="sec" id="bAdd">+ Floor</button><button id="bPdf">📄 PDF report</button></div>
+<div id="bar"><button class="sec" id="bAdd">+ Floor</button><button id="bPdf">📄 PDF report</button><button class="del" id="bNew">🆕 New</button></div>
 </main>
 
 <script>
@@ -246,16 +246,22 @@ function doPdf(){
   buildPdf().then(function(blob){
     var nm=cl((S.site.sr?S.site.sr+'-':'')+(S.site.name||'site')).replace(/[^\w-]+/g,'_');
     return DL.save({filename:'IBS-Survey-'+nm+'.pdf',data:blob});
-  }).then(function(){say('PDF ready.')},function(e){say(e&&e.code=='declined'?'Save cancelled.':'Could not create the PDF ('+((e&&(e.code||e.message))||'error')+').')}).then(function(){busy=false});
+  }).then(function(){say('PDF ready. Tap New to start a fresh survey.')},function(e){say(e&&e.code=='declined'?'Save cancelled.':'Could not create the PDF ('+((e&&(e.code||e.message))||'error')+').')}).then(function(){busy=false});
 }
 $('pdf').onclick=doPdf;
 $('bPdf').onclick=doPdf;
 $('bAdd').onclick=function(){$('addF').click()};
 var armed=false;
-$('clr').onclick=function(){
-  if(!armed){armed=true;this.textContent='Tap again to erase everything';setTimeout(function(){armed=false;$('clr').textContent='Clear all data'},4000);return}
-  S={site:{},floors:[],fb:{rating:0}};save();location.reload();
-};
+function newSurvey(btn){
+  if(!armed){armed=true;var o=btn.textContent;btn.textContent='Tap again to erase all';setTimeout(function(){armed=false;btn.textContent=o},4000);return}
+  armed=false;clearTimeout(t);
+  S={site:{},floors:[],fb:{rating:0},eng:{}};
+  function done(){location.reload()}
+  if(mem||!DB){done();return}
+  try{var tx=DB.transaction('kv','readwrite');tx.objectStore('kv').delete('state');tx.oncomplete=done;tx.onerror=done;tx.onabort=done}catch(e){done()}
+}
+$('clr').onclick=function(){newSurvey(this)};
+$('bNew').onclick=function(){newSurvey(this)};
 openDB(function(){load(function(){bindSite();drawFloors()})});
 })();
 </script>
