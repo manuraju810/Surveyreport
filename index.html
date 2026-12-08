@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IBS &amp; Repeater Site Survey</title>
+<meta name="claude:search" content="A mobile site-survey form for in-building cellular coverage (IBS) and repeater projects. Surveyors add floors, take photos with the phone camera, log signal strength and remarks per floor, collect customer feedback, and print a report. Similar to a field inspection checklist app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b6bcb">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script src="jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#1b1f24;--mu:#5d6773;--bd:#d9dde3;--ac:#0b6bcb;--acx:#fff;--bad:#c62828;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121417;--card:#1c2025;--tx:#e8eaed;--mu:#9aa4af;--bd:#333a42;--ac:#4a9eff;--acx:#06121f;--bad:#ff7b72}}
+:root[data-theme="dark"]{--bg:#121417;--card:#1c2025;--tx:#e8eaed;--mu:#9aa4af;--bd:#333a42;--ac:#4a9eff;--acx:#06121f;--bad:#ff7b72}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:12px 12px 96px}
+button,.btn{min-height:44px;-webkit-tap-highlight-color:transparent}
+#bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--bd);z-index:5}
+#bar button{flex:1}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px));background:#222;color:#fff;padding:10px 12px;border-radius:8px;font-size:14px;display:none;z-index:6}
+h1{font-size:20px;margin:8px 0 2px}h2{font-size:17px;margin:0 0 10px}
+.sub{color:var(--mu);font-size:13px;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:70px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button,.btn{background:var(--ac);color:var(--acx);border:0;border-radius:8px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;display:inline-block}
+button.sec{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+button.del{background:transparent;color:var(--bad);border:1px solid var(--bad);padding:6px 10px;font-size:13px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.ph{position:relative}.ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;border:1px solid var(--bd)}
+.ph button{position:absolute;top:3px;right:3px;padding:2px 7px;font-size:13px;background:rgba(0,0,0,.65);color:#fff}
+.stars button{background:var(--bg);color:var(--tx);border:1px solid var(--bd);padding:8px 12px;margin-right:4px}
+.stars button.on{background:var(--ac);color:var(--acx)}
+.badge{font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--bd);color:var(--mu)}
+#saved{font-size:12px;color:var(--mu);float:right}
+#rep{display:none}
+@media print{#bar,#toast{display:none!important}body{background:#fff;color:#000}main>*:not(#rep){display:none!important}#rep{display:block!important}#rep img{width:32%;margin:1%}.card{border-color:#999;break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>IBS &amp; Repeater Site Survey <span id="saved"></span></h1>
+<div class="sub">Works offline in your phone’s browser. Data stays on this device.</div>
+
+<div class="card"><h2>Site details</h2>
+<div class="row"><div><label>Sr No</label><input id="s_sr" inputmode="numeric"></div><div><label>Name</label><input id="s_name" placeholder="Building / site name"></div></div>
+<div class="row"><div><label>Customer</label><input id="s_cust"></div><div><label>Surveyor</label><input id="s_surv"></div></div>
+<div class="row"><div><label>Survey date</label><input type="date" id="s_date"></div><div><label>Carrier(s)</label><input id="s_car" placeholder="e.g. A, B, C"></div></div>
+</div>
+
+<div id="floors"></div>
+<div class="bar" style="margin-bottom:12px"><button id="addF">+ Add floor</button></div>
+
+<div class="card"><h2>Customer feedback</h2>
+<label>Contact name</label><input id="f_name">
+<label>Satisfaction with survey</label>
+<div class="stars" id="stars"></div>
+<label>Comments / requirements</label><textarea id="f_com"></textarea>
+</div>
+
+<div class="card"><h2>Engineer final remark</h2>
+<label>Last engineer feedback / final remark</label><textarea id="e_rem" placeholder="Overall conclusion, recommended solution, next steps…"></textarea>
+</div>
+
+<div class="card"><h2>Report</h2>
+<div class="bar">
+<button id="gen">Preview report</button>
+<button class="sec" id="cp">Copy text summary</button>
+<button id="pdf">📄 Generate PDF report</button>
+<button class="del" id="clr">Clear all data</button>
+</div>
+<div id="msg" class="sub" style="margin-top:8px"></div>
+</div>
+
+<div id="rep"></div>
+<div id="toast" role="status"></div>
+<div id="bar"><button class="sec" id="bAdd">+ Floor</button><button id="bPdf">📄 PDF report</button></div>
+</main>
+
+<script>
+(function(){
+var S={site:{},floors:[],fb:{rating:0}};
+var DB=null,mem=false;
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function $(id){return document.getElementById(id)}
+function openDB(cb){
+  try{var r=indexedDB.open('ibs-survey',1);
+  r.onupgradeneeded=function(){r.result.createObjectStore('kv')};
+  r.onsuccess=function(){DB=r.result;cb()};
+  r.onerror=function(){mem=true;cb()};}catch(e){mem=true;cb()}
+}
+function load(cb){
+  if(mem||!DB)return cb();
+  try{var q=DB.transaction('kv').objectStore('kv').get('state');
+  q.onsuccess=function(){if(q.result)S=q.result;cb()};q.onerror=cb;}catch(e){cb()}
+}
+var t=null;
+function save(){
+  clearTimeout(t);t=setTimeout(function(){
+    if(mem||!DB){$('saved').textContent='not saved (storage unavailable)';return}
+    try{var tx=DB.transaction('kv','readwrite');tx.objectStore('kv').put(S,'state');
+    tx.oncomplete=function(){$('saved').textContent='saved'};}catch(e){$('saved').textContent='not saved'}
+  },300);
+}
+var sites=['sr','name','cust','surv','date','car'];
+function bindSite(){
+  sites.forEach(function(k){var el=$('s_'+k);el.value=S.site[k]||(k=='date'?new Date().toISOString().slice(0,10):el.value);S.site[k]=el.value;
+    el.oninput=el.onchange=function(){S.site[k]=el.value;save()}});
+  $('f_name').value=S.fb.name||'';$('f_com').value=S.fb.comments||'';
+  $('f_name').oninput=function(){S.fb.name=this.value;save()};
+  $('f_com').oninput=function(){S.fb.comments=this.value;save()};
+  S.eng=S.eng||{};$('e_rem').value=S.eng.remark||'';
+  $('e_rem').oninput=function(){S.eng.remark=this.value;save()};
+  drawStars();
+}
+function drawStars(){
+  var h='';for(var i=1;i<=5;i++)h+='<button data-r="'+i+'" class="'+(S.fb.rating>=i?'on':'')+'">'+i+'★</button>';
+  $('stars').innerHTML=h;
+  Array.prototype.forEach.call($('stars').children,function(b){b.onclick=function(){S.fb.rating=+b.dataset.r;drawStars();save()}});
+}
+function drawFloors(){
+  var h='';
+  S.floors.forEach(function(f,i){
+    h+='<div class="card" data-i="'+i+'"><h2>'+esc(f.label||'Floor')+' <span class="badge">'+f.photos.length+' photos</span></h2>'+
+    '<div class="row" style="grid-template-columns:1.3fr 1fr 1fr"><div><label>Floor / area</label><input data-k="label" value="'+esc(f.label)+'"></div>'+
+    '<div><label>Signal (dBm)</label><input data-k="dbm" placeholder="-95" value="'+esc(f.dbm)+'"></div><div><label>SNR (dB)</label><input data-k="snr" placeholder="12" value="'+esc(f.snr)+'"></div></div>'+
+    '<div class="row"><div><label>Coverage</label><select data-k="cov">'+['Good','Weak','Very weak','No signal'].map(function(o){return'<option'+(f.cov==o?' selected':'')+'>'+o+'</option>'}).join('')+'</select></div>'+
+    '<div><label>Proposed unit location</label><input data-k="loc" placeholder="e.g. riser room" value="'+esc(f.loc)+'"></div></div>'+
+    '<label>Remarks</label><textarea data-k="rem" placeholder="Obstacles, cable route, power, access…">'+esc(f.rem)+'</textarea>'+
+    '<div class="photos">'+f.photos.map(function(p,j){return'<div class="ph"><img src="'+p+'" alt="Photo '+(j+1)+'"><button data-del="'+j+'">×</button></div>'}).join('')+'</div>'+
+    '<div class="bar"><label class="btn" style="margin:0">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden data-ph></label><label class="btn sec" style="margin:0;background:transparent;color:var(--ac);border:1px solid var(--ac)">🖼️ Gallery / screenshots<input type="file" accept="image/*" multiple hidden data-ph></label>'+
+    '<button class="del" data-rm>Remove floor</button></div></div>';
+  });
+  $('floors').innerHTML=h;
+  Array.prototype.forEach.call($('floors').querySelectorAll('.card'),function(c){
+    var i=+c.dataset.i,f=S.floors[i];
+    Array.prototype.forEach.call(c.querySelectorAll('[data-k]'),function(el){el.oninput=el.onchange=function(){f[el.dataset.k]=el.value;save()}});
+    c.querySelector('[data-rm]').onclick=function(){if(confirm===undefined||true){S.floors.splice(i,1);drawFloors();save()}};
+    Array.prototype.forEach.call(c.querySelectorAll('[data-del]'),function(b){b.onclick=function(){f.photos.splice(+b.dataset.del,1);drawFloors();save()}});
+    Array.prototype.forEach.call(c.querySelectorAll('[data-ph]'),function(inp){inp.onchange=function(){addPhotos(f,this.files);this.value=''}});
+  });
+}
+function addPhotos(f,files){
+  var list=Array.prototype.slice.call(files),n=list.length;
+  if(!n)return;
+  list.forEach(function(file){
+    var rd=new FileReader();
+    rd.onload=function(){
+      var im=new Image();
+      im.onload=function(){
+        var m=1600,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');
+        c.width=im.width*s;c.height=im.height*s;var cx=c.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,c.width,c.height);cx.drawImage(im,0,0,c.width,c.height);
+        f.photos.push(c.toDataURL('image/jpeg',.7));
+        if(--n==0){drawFloors();save()}
+      };im.onerror=function(){if(--n==0){drawFloors();save()}};im.src=rd.result;
+    };rd.readAsDataURL(file);
+  });
+}
+$('addF').onclick=function(){
+  S.floors.push({label:'Floor '+(S.floors.length+1),dbm:'',cov:'Good',loc:'',rem:'',photos:[]});
+  drawFloors();save();
+  var cs=$('floors').querySelectorAll('.card');cs[cs.length-1].scrollIntoView({behavior:'smooth'});
+};
+function text(){
+  var s=S.site,o='IBS / REPEATER SITE SURVEY\n'+'Sr No: '+(s.sr||'')+' | '+(s.name||'')+'\nCustomer: '+(s.cust||'')+' | Surveyor: '+(s.surv||'')+' | Date: '+(s.date||'')+'\nCarrier(s): '+(s.car||'')+'\n';
+  S.floors.forEach(function(f){o+='\n['+f.label+'] '+f.cov+(f.dbm?' | '+f.dbm+' dBm':'')+(f.snr?' | SNR '+f.snr+' dB':'')+'\n  Unit location: '+(f.loc||'-')+'\n  Remarks: '+(f.rem||'-')+'\n  Photos: '+f.photos.length+'\n'});
+  o+='\nCUSTOMER FEEDBACK\n'+(S.fb.name||'-')+' | Rating: '+(S.fb.rating||'-')+'/5\n'+(S.fb.comments||'');
+  o+='\n\nENGINEER FINAL REMARK\n'+((S.eng&&S.eng.remark)||'');
+  return o;
+}
+$('gen').onclick=function(){
+  var s=S.site,h='<h1>IBS &amp; Repeater Site Survey</h1><div class="card"><b>Sr No '+esc(s.sr)+' — '+esc(s.name)+'</b><br>Customer: '+esc(s.cust)+' · Surveyor: '+esc(s.surv)+' · '+esc(s.date)+'<br>Carrier(s): '+esc(s.car)+'</div>';
+  S.floors.forEach(function(f){h+='<div class="card"><h2>'+esc(f.label)+' — '+esc(f.cov)+(f.dbm?' | '+esc(f.dbm)+' dBm':'')+(f.snr?' | SNR '+esc(f.snr)+' dB':'')+'</h2><p>Unit location: '+esc(f.loc||'-')+'</p><p>'+esc(f.rem||'-').replace(/\n/g,'<br>')+'</p>'+f.photos.map(function(p){return'<img src="'+p+'" alt="">'}).join('')+'</div>'});
+  h+='<div class="card"><h2>Customer feedback</h2>'+esc(S.fb.name||'-')+' · Rating '+(S.fb.rating||'-')+'/5<p>'+esc(S.fb.comments||'').replace(/\n/g,'<br>')+'</p></div>';
+  h+='<div class="card"><h2>Engineer final remark</h2>'+'<p>'+esc((S.eng&&S.eng.remark)||'').replace(/\n/g,'<br>')+'</p></div>';
+  $('rep').innerHTML=h;$('rep').style.display='block';$('rep').scrollIntoView({behavior:'smooth'});
+  $('msg').textContent='Report preview is below.';
+};
+$('cp').onclick=function(){
+  try{navigator.clipboard.writeText(text()).then(function(){$('msg').textContent='Summary copied.'},function(){$('msg').textContent='Copy blocked by the browser.'})}catch(e){$('msg').textContent='Copy blocked by the browser.'}
+};
+var tt=null;
+var DL={save:function(o){
+  var C=window.Capacitor,P=C&&C.Plugins;
+  if(C&&C.isNativePlatform&&C.isNativePlatform()&&P&&P.Filesystem&&P.Share){
+    return new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(String(r.result).split(',')[1])};r.onerror=rej;r.readAsDataURL(o.data)})
+    .then(function(b64){return P.Filesystem.writeFile({path:o.filename,data:b64,directory:'CACHE'})})
+    .then(function(w){return P.Share.share({title:o.filename,url:w.uri,dialogTitle:'Save or share PDF'})})
+    .catch(function(e){if(!/cancel/i.test(String(e&&e.message)))throw e});
+  }
+  var a=document.createElement('a');a.href=URL.createObjectURL(o.data);a.download=o.filename;document.body.appendChild(a);a.click();a.remove();
+  return Promise.resolve();
+}};
+function say(t){$('msg').textContent=t;var el=$('toast');el.textContent=t;el.style.display='block';clearTimeout(tt);tt=setTimeout(function(){el.style.display='none'},4000)}
+function cl(t){return String(t==null?'':t).replace(/[^\x00-\xFF]/g,'?')}
+function dims(src){return new Promise(function(r){var i=new Image();i.onload=function(){r([i.width,i.height])};i.onerror=function(){r([4,3])};i.src=src})}
+async function buildPdf(){
+  var J=window.jspdf;if(!J)throw new Error('pdf library missing');
+  var d=new J.jsPDF({unit:'mm',format:'a4'}),W=210,H=297,M=14,y=M;
+  function chk(n){if(y+n>H-M){d.addPage();y=M}}
+  function tx(t,sz,b){d.setFont('helvetica',b?'bold':'normal');d.setFontSize(sz);var lh=sz*0.45;d.splitTextToSize(cl(t),W-2*M).forEach(function(l){chk(lh);d.text(l,M,y+lh*0.8);y+=lh});y+=1.5}
+  function hr(){chk(4);d.setDrawColor(190);d.line(M,y,W-M,y);y+=4}
+  var s=S.site;
+  tx('IBS & Repeater Site Survey',18,1);
+  tx('Sr No: '+(s.sr||'-')+'   Name: '+(s.name||'-'),11,1);
+  tx('Customer: '+(s.cust||'-')+'   Surveyor: '+(s.surv||'-'),10);
+  tx('Date: '+(s.date||'-')+'   Carrier(s): '+(s.car||'-'),10);
+  hr();
+  for(var i=0;i<S.floors.length;i++){
+    var f=S.floors[i];chk(30);
+    tx(f.label+' - '+f.cov+(f.dbm?' | '+f.dbm+' dBm':'')+(f.snr?' | SNR '+f.snr+' dB':''),12,1);
+    tx('Proposed unit location: '+(f.loc||'-'),10);
+    tx('Remarks: '+(f.rem||'-'),10);
+    var cw=(W-2*M-8)/3,col=0;
+    for(var j=0;j<f.photos.length;j++){
+      var dm=await dims(f.photos[j]);
+      if(col==0)chk(cw+4);
+      var sc=Math.min(cw/dm[0],cw/dm[1]);
+      d.addImage(f.photos[j],'JPEG',M+col*(cw+4),y,dm[0]*sc,dm[1]*sc);
+      if(++col==3){col=0;y+=cw+4}
+    }
+    if(col>0)y+=cw+4;
+    hr();
+  }
+  tx('Customer feedback',12,1);
+  tx('Contact: '+(S.fb.name||'-')+'   Rating: '+(S.fb.rating||'-')+'/5',10);
+  tx(S.fb.comments||'-',10);
+  hr();
+  tx('Engineer final remark',12,1);
+  tx((S.eng&&S.eng.remark)||'-',10);
+  var n=d.getNumberOfPages();
+  for(var p=1;p<=n;p++){d.setPage(p);d.setFontSize(8);d.setFont('helvetica','normal');d.text('Page '+p+' of '+n,W-M,H-6,{align:'right'})}
+  return d.output('blob');
+}
+var busy=false;
+function doPdf(){
+  if(busy)return;
+  if(!DL){say('PDF download is not available in this view. Open the survey in the Claude app or a browser.');return}
+  busy=true;say('Generating PDF...');
+  buildPdf().then(function(blob){
+    var nm=cl((S.site.sr?S.site.sr+'-':'')+(S.site.name||'site')).replace(/[^\w-]+/g,'_');
+    return DL.save({filename:'IBS-Survey-'+nm+'.pdf',data:blob});
+  }).then(function(){say('PDF ready.')},function(e){say(e&&e.code=='declined'?'Save cancelled.':'Could not create the PDF ('+((e&&(e.code||e.message))||'error')+').')}).then(function(){busy=false});
+}
+$('pdf').onclick=doPdf;
+$('bPdf').onclick=doPdf;
+$('bAdd').onclick=function(){$('addF').click()};
+var armed=false;
+$('clr').onclick=function(){
+  if(!armed){armed=true;this.textContent='Tap again to erase everything';setTimeout(function(){armed=false;$('clr').textContent='Clear all data'},4000);return}
+  S={site:{},floors:[],fb:{rating:0}};save();location.reload();
+};
+openDB(function(){load(function(){bindSite();drawFloors()})});
+})();
+</script>
+</body>
+</html>
