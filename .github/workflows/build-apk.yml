@@ -19,7 +19,7 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir -p www
-          cp index.html www/index.html
+          cp [ -f index.html ] || cp "$(ls *.html | head -n 1)" index.html
           cp node_modules/jspdf/dist/jspdf.umd.min.js www/jspdf.umd.min.js
       - run: npx cap add android
       - name: Add camera permission
